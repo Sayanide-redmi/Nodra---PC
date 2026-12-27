@@ -1,0 +1,10 @@
+.venv-build*/
+build/
+dist/
+Nodra.spec
+__pycache__/
+*.py[cod]
+android/.gradle/
+android/local.properties
+android/**/build/
+android/.kotlin/
