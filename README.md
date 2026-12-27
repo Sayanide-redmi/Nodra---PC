@@ -1,69 +1,76 @@
 <div align="center">
-  <img src="assets/nodra-mark.png" width="112" alt="Nodra logo" />
-  <h1>Nodra</h1>
-  <p><strong>Your servers. Your infrastructure. Your control.</strong></p>
-  <p>Network Operations &amp; Deployment Runtime Administration</p>
-  <p>
-    <a href="releases/Nodra.exe"><strong>⬇ Download Nodra for Windows</strong></a>
-    &nbsp; · &nbsp;
-    <a href="https://sayanide-redmi.github.io/Nodra---PC/">Nodra website</a>
-    &nbsp; · &nbsp;
-    <a href="#getting-started">Getting started</a>
-    &nbsp; · &nbsp;
-    <a href="#build-from-source">Build from source</a>
-  </p>
+  <a href="https://sayanide-redmi.github.io/Nodra---PC/"><img src="docs/assets/readme-banner.svg" alt="Nodra — Your servers. Your infrastructure. Your control." width="100%"></a>
+  <br><br>
+  <a href="https://raw.githubusercontent.com/Sayanide-redmi/Nodra---PC/main/releases/Nodra.exe"><img src="docs/assets/download-badge.svg" alt="Download Nodra for Windows" width="332"></a>
+  <br>
+  <strong>One file. No Python install. Your server folders stay on your PC.</strong>
+  <br><br>
+  <a href="https://sayanide-redmi.github.io/Nodra---PC/">Visit the full Nodra website</a>
+  &nbsp; · &nbsp;
+  <a href="#getting-started">Getting started</a>
+  &nbsp; · &nbsp;
+  <a href="#build-from-source">Build from source</a>
 </div>
 
 ---
 
-<p align="center">A desktop control panel for running and managing Minecraft Java servers on your own PC.</p>
+<p align="center"><strong>Nodra</strong> is a desktop control panel for running and managing Minecraft Java servers on your own PC.</p>
 
-## What Nodra does
+## Run your server from one workspace
 
 <table>
   <tr>
-    <td width="50%"><strong>🖥️ Server control</strong><br />Import existing server folders, create profiles, start or stop processes, and watch live console output.</td>
-    <td width="50%"><strong>📁 File management</strong><br />Browse server folders, edit text files, create folders, archive items, and move deleted files to Nodra trash.</td>
+    <td width="50%"><h3>🖥️ Server control</h3><p>Create or import server profiles, start and stop processes, and follow live console output.</p></td>
+    <td width="50%"><h3>📁 File management</h3><p>Browse folders, edit text files, upload files, create archives, and move deletions into Nodra trash.</p></td>
   </tr>
   <tr>
-    <td><strong>🧩 Mods and plugins</strong><br />Find compatible projects through Modrinth or CurseForge, manage installed JARs, and apply enable or disable changes after shutdown.</td>
-    <td><strong>⚙️ Server settings</strong><br />Edit common properties, MOTD and icon presets, appearance themes, and inspect SQLite or MySQL/MariaDB databases.</td>
+    <td><h3>🧩 Mods and plugins</h3><p>Discover compatible projects, install versions, and queue enable or disable changes until shutdown.</p></td>
+    <td><h3>⚙️ Settings and data</h3><p>Edit server properties, MOTD and icon presets, choose a theme, and inspect SQLite or MySQL/MariaDB databases.</p></td>
   </tr>
 </table>
 
 ## Getting started
 
-1. Download <a href="releases/Nodra.exe"><strong>Nodra for Windows</strong></a>.
-2. Run `Nodra.exe`. The packaged app includes Python and its desktop dependencies; Python does not need to be installed separately.
-3. Choose **Create server** or **Import folder**, then select a server on the **Servers** page.
-4. Configure the server, press **Start** on the dashboard, and join with the address shown there.
+1. Download <a href="https://raw.githubusercontent.com/Sayanide-redmi/Nodra---PC/main/releases/Nodra.exe"><strong>Nodra for Windows</strong></a>.
+2. Run `Nodra.exe`. Python and the desktop dependencies are included.
+3. Choose **Create server** or **Import folder** and select your server on the **Servers** page.
+4. Configure it, press **Start** on the dashboard, and join using the address shown there.
 
-Nodra manages local server folders and processes. For other people to join from outside your home network, your router and network must allow the server connection; Nodra does not provide a hosted relay or hide your public IP.
+> **Hosting note:** Nodra runs the server on your PC. Players outside your home network still need a reachable network route, such as router port forwarding. Nodra does not provide a relay or conceal your public IP.
 
 ## Build from source
 
-Windows build prerequisites: **Python 3.12** and an internet connection for installing build dependencies.
+On Windows, install **Python 3.12**, open this folder, and run:
 
 ```bat
 build_nodra.bat
 ```
 
-The script creates a local virtual environment, generates the Nodra icon and splash assets, and packages a one-file Windows executable with PyInstaller. The result is written to `dist\Nodra.exe`. If that file is currently open, the script writes `dist\Nodra-update.exe` instead.
+The script installs the build requirements, creates the Nodra icon and splash assets, and packages a one-file executable with PyInstaller. It writes the result to `dist\Nodra.exe`; if that file is open, it writes `dist\Nodra-update.exe` instead.
 
-To run the Python app during development, install `requirements.txt` and run `python run.py`.
+For development, install `requirements.txt` and start the app with `python run.py`.
 
-## Project layout
+## Project map
 
-- `blockconsole/` — desktop UI, server management, files, content browser, databases, and theme code
-- `tests/` — automated project tests
-- `releases/Nodra.exe` — packaged Windows download and stable path for a future website download link
-- `build_nodra.bat` — repeatable Windows packaging command
+| Path | Contents |
+| --- | --- |
+| `blockconsole/` | Desktop interface and server-management modules |
+| `tests/` | Automated project tests |
+| `docs/` | GitHub Pages landing page and README artwork |
+| `releases/Nodra.exe` | Current Windows x64 download |
+| `build_nodra.bat` | Repeatable Windows packaging script |
 
-## Notes
+<details>
+  <summary><strong>More about Nodra</strong></summary>
+  <br>
+  <ul>
+    <li>Nodra means <em>Network Operations &amp; Deployment Runtime Administration</em>.</li>
+    <li>Server folders and worlds are not packed into the executable.</li>
+    <li>The current executable is built for Windows x64.</li>
+    <li>This repository does not include a license yet. Choose one before presenting the source as open source.</li>
+    <li>The Android preview is maintained separately from this PC repository.</li>
+  </ul>
+</details>
 
-- Nodra is a local desktop manager. Server files and profile data stay on the PC; the executable does not contain your server worlds.
-- The included executable is a Windows x64 build.
-- This repository does not include a `LICENSE` yet. Choose one before presenting the source as open source.
-- Android work is maintained separately and is not part of this PC repository folder.
-
-<div align="center"><sub>Made for people who want to keep their servers in their own hands.</sub></div>
+<hr>
+<div align="center"><sub>Your servers. Your infrastructure. Your control.</sub></div>
