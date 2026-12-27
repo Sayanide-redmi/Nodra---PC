@@ -109,7 +109,7 @@ class Browser(QWidget):
         self.game.completer().setCompletionMode(QCompleter.CompletionMode.PopupCompletion)
         self.game.completer().setFilterMode(Qt.MatchFlag.MatchContains)
         self.loader = QComboBox()
-        self.loader.addItems(["Fabric", "Quilt", "Forge", "NeoForge", "Paper", "Any"])
+        self.loader.addItems(["Fabric", "Quilt", "Forge", "NeoForge", "Paper", "Velocity", "Any"])
         self.environment = QComboBox()
         self.environment.addItems(["Any", "Client", "Server"])
         self.provider.currentTextChanged.connect(self.provider_changed)

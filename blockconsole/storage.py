@@ -5,6 +5,7 @@ import re
 import shutil
 import tempfile
 import os
+import tomllib
 
 
 def state_dir(folder):
@@ -158,6 +159,13 @@ def encode_property(value):
 
 
 def read_motd(folder):
+    velocity = Path(folder) / "velocity.toml"
+    if velocity.is_file():
+        try:
+            value = tomllib.loads(velocity.read_text(encoding="utf-8-sig")).get("motd")
+            if isinstance(value, str): return value
+        except (OSError, UnicodeError, tomllib.TOMLDecodeError):
+            pass
     path = Path(folder) / "server.properties"
     if path.exists():
         for line in path.read_text(encoding="latin-1").splitlines():
@@ -168,6 +176,19 @@ def read_motd(folder):
 
 
 def write_motd(folder, value):
+    velocity = Path(folder) / "velocity.toml"
+    if velocity.is_file():
+        lines = velocity.read_text(encoding="utf-8-sig").splitlines()
+        table = next((i for i, line in enumerate(lines) if line.lstrip().startswith("[")), len(lines))
+        match = next((i for i, line in enumerate(lines[:table]) if line.lstrip().startswith("motd =")), None)
+        entry = "motd = " + json.dumps(value, ensure_ascii=False)
+        if match is None:
+            lines.insert(table, entry)
+        else:
+            lines[match] = entry
+        from .files import atomic_bytes
+        atomic_bytes(velocity, ("\n".join(lines).rstrip() + "\n").encode("utf-8"))
+        return
     path = Path(folder) / "server.properties"
     lines = path.read_text(encoding="latin-1").splitlines() if path.exists() else []
     entry = "motd=" + encode_property(value)

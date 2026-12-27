@@ -5,6 +5,16 @@ import socket
 
 
 def server_port(folder: str) -> int:
+    velocity = Path(folder) / "velocity.toml"
+    if velocity.is_file():
+        try:
+            for line in velocity.read_text(encoding="utf-8-sig", errors="replace").splitlines():
+                if line.lstrip().startswith("bind"):
+                    _, _, value = line.partition("=")
+                    port = int(value.strip().strip("'\"").rsplit(":", 1)[1])
+                    return port if 1 <= port <= 65535 else 25577
+        except (OSError, ValueError, IndexError):
+            return 25577
     try:
         lines = (Path(folder) / "server.properties").read_text(encoding="utf-8-sig", errors="replace").splitlines()
         for line in lines:

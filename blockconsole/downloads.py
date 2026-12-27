@@ -71,7 +71,7 @@ class DownloadDialog(QDialog):
         self.game.setInsertPolicy(QComboBox.InsertPolicy.NoInsert)
         self.game.addItems([browser.game.itemText(i) for i in range(browser.game.count())])
         self.game.setCurrentText(browser.game.currentText())
-        self.loader.addItems(["Any", "Fabric", "Quilt", "Forge", "NeoForge", "Paper"])
+        self.loader.addItems(["Any", "Fabric", "Quilt", "Forge", "NeoForge", "Paper", "Velocity"])
         self.loader.setCurrentText(browser.loader.currentText())
         row.addWidget(self.game, 1)
         row.addWidget(self.loader, 1)

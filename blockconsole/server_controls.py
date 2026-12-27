@@ -48,7 +48,7 @@ def profile_loader(profile):
         return profile.loader
     name = (profile.jar or "").lower()
     for marker, label in (("paper", "Paper"), ("fabric", "Fabric"), ("quilt", "Quilt"),
-                          ("neoforge", "NeoForge"), ("forge", "Forge")):
+                          ("neoforge", "NeoForge"), ("forge", "Forge"), ("velocity", "Velocity")):
         if marker in name:
             return label
     return "Vanilla" if any(word in name for word in ("vanilla", "server.jar")) else "Custom"
@@ -89,7 +89,8 @@ class StateBadge(QFrame):
 class LoaderBadge(QFrame):
     """Compact loader tag with a restrained loader-specific icon and color."""
     COLORS = {"fabric": "#70d49a", "quilt": "#bd9af5", "forge": "#efa96a",
-              "neoforge": "#ed8f72", "paper": "#75d5a8", "vanilla": "#b5afc3"}
+              "neoforge": "#ed8f72", "paper": "#75d5a8", "velocity": "#74a8f5",
+              "vanilla": "#b5afc3"}
 
     def __init__(self, loader="Custom", parent=None):
         super().__init__(parent)

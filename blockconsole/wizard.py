@@ -115,7 +115,7 @@ class VersionPage(Page):
         form = QFormLayout()
         self.game = QComboBox()
         self.loader = QComboBox()
-        self.loader.addItems(["Fabric", "Vanilla", "Paper", "Quilt", "Forge", "NeoForge"])
+        self.loader.addItems(["Fabric", "Vanilla", "Paper", "Quilt", "Forge", "NeoForge", "Velocity"])
         self.java = QLineEdit("java")
         self.auto_java = Toggle(True, "Download Java if needed")
         self.contact = QLineEdit()
@@ -127,7 +127,8 @@ class VersionPage(Page):
         cr.addWidget(self.contact, 1)
         self.loader.currentTextChanged.connect(self.loader_changed)
         self.contact_row.hide()
-        form.addRow("Minecraft version", self.game)
+        self.game_label = QLabel("Minecraft version")
+        form.addRow(self.game_label, self.game)
         form.addRow("Loader", self.loader)
         form.addRow("Java executable", self.java)
         layout.addLayout(form)
@@ -147,18 +148,30 @@ class VersionPage(Page):
         self.contact.textChanged.connect(self.completeChanged)
 
     def loader_changed(self, loader):
+        velocity = loader == "Velocity"
+        self.game.setVisible(not velocity)
+        self.game_label.setVisible(not velocity)
         self.contact_row.setVisible(loader == "Paper")
+        if velocity:
+            self.info.setText("Nodra will install the latest stable Velocity proxy. It needs Java 25 or newer; backend servers are connected from the Dashboard.")
+        elif self.game.count():
+            self.info.setText(f"{self.game.count()} official releases available. A compatible Java runtime must already be installed.")
+        if hasattr(self.wizard(), "properties"):
+            self.wizard().properties.set_velocity(velocity)
         self.completeChanged.emit()
 
     def isComplete(self):
-        return self.game.count() > 0 and bool(self.java.text().strip()) and (self.loader.currentText() != "Paper" or bool(self.contact.text().strip()))
+        return (self.loader.currentText() == "Velocity" or self.game.count() > 0) and bool(self.java.text().strip()) and (self.loader.currentText() != "Paper" or bool(self.contact.text().strip()))
 
     def set_versions(self, versions):
         self.game.clear()
         self.game.addItems(versions)
         index = self.game.findText("1.21.11")
         if index >= 0: self.game.setCurrentIndex(index)
-        self.info.setText(f"{len(versions)} official releases available. A compatible Java runtime must already be installed.")
+        if self.loader.currentText() == "Velocity":
+            self.info.setText("Nodra will install the latest stable Velocity proxy. It needs Java 25 or newer; backend servers are connected from the Dashboard.")
+        else:
+            self.info.setText(f"{len(versions)} official releases available. A compatible Java runtime must already be installed.")
         self.completeChanged.emit()
 
 
@@ -203,6 +216,7 @@ class PropertiesPage(Page):
             else:
                 form.addRow(key.replace("-", " ").title(), widget)
         scroll.setWidget(inner)
+        self.settings_scroll = scroll
         layout.addWidget(scroll, 1)
         ram = QHBoxLayout()
         self.minimum, self.maximum = ThemedSpinBox(), ThemedSpinBox()
@@ -217,11 +231,15 @@ class PropertiesPage(Page):
         self.eula = Toggle(False, "I agree to the Minecraft EULA")
         link = QLabel('<a href="https://www.minecraft.net/en-us/eula">Read the Minecraft EULA</a>')
         link.setOpenExternalLinks(True)
-        layout.addWidget(link)
+        self.eula_link = link
+        layout.addWidget(self.eula_link)
         eula_row = QHBoxLayout()
         eula_row.addWidget(QLabel("I agree to the Minecraft EULA"), 1)
         eula_row.addWidget(self.eula)
-        layout.addLayout(eula_row)
+        self.eula_row = QWidget()
+        self.eula_row.setLayout(eula_row)
+        layout.addWidget(self.eula_row)
+        self.velocity_mode = False
         self.status = QLabel("")
         self.status.setWordWrap(True)
         layout.addWidget(self.status)
@@ -230,7 +248,15 @@ class PropertiesPage(Page):
         self.maximum.valueChanged.connect(self.completeChanged)
 
     def isComplete(self):
-        return self.eula.isChecked() and self.minimum.value() <= self.maximum.value()
+        return (self.velocity_mode or self.eula.isChecked()) and self.minimum.value() <= self.maximum.value()
+
+    def set_velocity(self, enabled):
+        self.velocity_mode = bool(enabled)
+        self.settings_scroll.setVisible(not enabled)
+        self.eula_link.setVisible(not enabled)
+        self.eula_row.setVisible(not enabled)
+        self.status.setText("Velocity is the public entry point. Add compatible backend servers from the Dashboard after creation." if enabled else "")
+        self.completeChanged.emit()
 
     def values(self):
         result = {}
@@ -259,6 +285,7 @@ class CreateWizard(QWizard):
         self.setMinimumSize(570, 500)
         self.setWizardStyle(QWizard.WizardStyle.ModernStyle)
         self.identity, self.version, self.properties = IdentityPage(), VersionPage(), PropertiesPage()
+        self.version.loader.currentTextChanged.connect(lambda value: self.properties.set_velocity(value == "Velocity"))
         self.addPage(self.identity)
         self.addPage(self.version)
         self.addPage(self.properties)

@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 import platform
 import re
+import secrets
 import shutil
 import subprocess
 import tempfile
@@ -23,7 +24,7 @@ QUILT = "https://meta.quiltmc.org/v3"
 FORGE = "https://maven.minecraftforge.net/net/minecraftforge/forge"
 NEO = "https://maven.neoforged.net/releases/net/neoforged/neoforge"
 QUILT_INSTALLER = "https://maven.quiltmc.org/repository/release/org/quiltmc/quilt-installer"
-UA = "BlockConsole/5.0"
+UA = "Nodra/1.0 (https://github.com/Sayanide-redmi/Nodra---PC)"
 
 DEFAULTS = {
     "gamemode": "survival", "difficulty": "normal", "hardcore": False, "pvp": True,
@@ -105,6 +106,36 @@ def download_paper(game, path, contact):
     path.write_bytes(data)
     if not zipfile.is_zipfile(path):
         raise ValueError("Paper download is not a valid JAR.")
+
+
+def download_velocity(path, progress):
+    """Install the newest stable Velocity build and verify its published digest."""
+    project = get_json("https://fill.papermc.io/v3/projects/velocity")
+    groups = project.get("versions") or {}
+    candidates = []
+    for values in groups.values():
+        for version in values or ():
+            if isinstance(version, str) and "snapshot" not in version.lower():
+                numbers = tuple(int(part) if part.isdigit() else 0 for part in version.split("."))
+                candidates.append((numbers, version))
+    for _, version in sorted(set(candidates), reverse=True):
+        builds = get_json(f"https://fill.papermc.io/v3/projects/velocity/versions/{version}/builds")
+        stable = next((build for build in builds if build.get("channel") == "STABLE"), None)
+        artifact = (stable or {}).get("downloads", {}).get("server:default")
+        if artifact and artifact.get("url"):
+            progress(f"Downloading stable Velocity {version}…")
+            url = artifact["url"]
+            if not url.startswith("https://fill-data.papermc.io/"):
+                raise ValueError("PaperMC returned an unexpected Velocity download address.")
+            data = get_bytes(url)
+            digest = (artifact.get("checksums") or {}).get("sha256")
+            if not digest or hashlib.sha256(data).hexdigest().lower() != digest.lower():
+                raise ValueError("Velocity download failed its SHA-256 integrity check.")
+            path.write_bytes(data)
+            if not zipfile.is_zipfile(path):
+                raise ValueError("Velocity download is not a valid JAR.")
+            return version
+    raise ValueError("PaperMC has no stable Velocity build available.")
 
 
 def java_major(java):
@@ -197,16 +228,17 @@ def validate_name(name):
 
 def provision(spec, progress=lambda message: None):
     validate_name(spec.name)
-    if not spec.eula: raise ValueError("Accept the Minecraft EULA before creating the server.")
+    if spec.loader != "Velocity" and not spec.eula:
+        raise ValueError("Accept the Minecraft EULA before creating the server.")
     parent = Path(spec.parent).resolve()
     parent.mkdir(parents=True, exist_ok=True)
     target = parent / spec.name
     if target.exists(): raise FileExistsError("A folder with this name already exists.")
     if not 1 <= spec.min_gb <= spec.max_gb <= 256: raise ValueError("Invalid RAM range.")
     progress("Checking Minecraft metadata and Java…")
-    meta = game_metadata(spec.game)
-    required = (meta.get("javaVersion") or {}).get("majorVersion", 8)
-    if "server" not in (meta.get("downloads") or {}):
+    meta = game_metadata(spec.game) if spec.loader != "Velocity" else None
+    required = 25 if spec.loader == "Velocity" else (meta.get("javaVersion") or {}).get("majorVersion", 8)
+    if spec.loader != "Velocity" and "server" not in (meta.get("downloads") or {}):
         raise ValueError("This release has no dedicated server download.")
     stage = Path(tempfile.mkdtemp(prefix=".blockconsole-creating-", dir=parent))
     jar, launch = "server.jar", None
@@ -223,6 +255,28 @@ def provision(spec, progress=lambda message: None):
         if spec.loader == "Paper":
             progress("Downloading the Paper server…")
             download_paper(spec.game, stage / "server.jar", spec.paper_contact)
+        elif spec.loader == "Velocity":
+            download_velocity(stage / "velocity-server.jar", progress)
+            jar = "velocity-server.jar"
+            secret = secrets.token_urlsafe(32)
+            (stage / "forwarding.secret").write_text(secret, encoding="utf-8")
+            (stage / "velocity.toml").write_text(
+                '# Managed by Nodra. You can edit this file from Files.\n'
+                'config-version = "2.9"\n'
+                'bind = "127.0.0.1:25577"\n'
+                f'motd = {json.dumps(spec.motd, ensure_ascii=False)}\n'
+                'show-max-players = 100\n'
+                'online-mode = true\n'
+                'force-key-authentication = true\n'
+                'prevent-client-proxy-connections = false\n'
+                'player-info-forwarding-mode = "modern"\n'
+                'forwarding-secret-file = "forwarding.secret"\n'
+                'announce-forge = true\n'
+                'kick-existing-players = false\n'
+                'ping-passthrough = "DESCRIPTION"\n'
+                'enable-player-address-logging = false\n'
+                '\n[servers]\n'
+                'try = []\n', encoding="utf-8")
         if spec.loader in ("Vanilla", "Fabric"):
             progress("Downloading the official Minecraft server…")
             server = meta["downloads"]["server"]
@@ -275,19 +329,24 @@ def provision(spec, progress=lambda message: None):
                 jars = sorted(stage.glob("*-server.jar"))
                 if not jars: raise RuntimeError("Installer did not create a recognized server launcher.")
                 jar = jars[0].name
-        elif spec.loader not in ("Vanilla", "Paper"):
+        elif spec.loader not in ("Vanilla", "Paper", "Velocity"):
             raise ValueError("Unsupported loader.")
         if not launch and not (stage / jar).is_file(): raise RuntimeError("Server launcher was not created.")
         progress("Writing server settings…")
-        (stage / "eula.txt").write_text("eula=true\n", encoding="ascii")
-        props = {**DEFAULTS, **spec.properties}
-        from .storage import encode_property
-        def prop(v): return str(v).lower() if isinstance(v, bool) else str(v)
-        (stage / "server.properties").write_text(
-            "".join(f"{k}={encode_property(prop(v))}\n" for k, v in props.items()), encoding="ascii")
-        write_motd(stage, spec.motd)
-        if spec.icon: (stage / "server-icon.png").write_bytes(spec.icon)
-        (stage / ("plugins" if spec.loader == "Paper" else "mods")).mkdir(exist_ok=True)
+        if spec.loader != "Velocity":
+            (stage / "eula.txt").write_text("eula=true\n", encoding="ascii")
+            props = {**DEFAULTS, **spec.properties}
+            from .storage import encode_property
+            def prop(v): return str(v).lower() if isinstance(v, bool) else str(v)
+            (stage / "server.properties").write_text(
+                "".join(f"{k}={encode_property(prop(v))}\n" for k, v in props.items()), encoding="ascii")
+            write_motd(stage, spec.motd)
+            if spec.icon: (stage / "server-icon.png").write_bytes(spec.icon)
+            (stage / ("plugins" if spec.loader == "Paper" else "mods")).mkdir(exist_ok=True)
+        elif spec.icon:
+            (stage / "server-icon.png").write_bytes(spec.icon)
+        if spec.loader == "Velocity":
+            (stage / "plugins").mkdir(exist_ok=True)
         profile = Profile(str(uuid4()), spec.name, str(target), jar, saved_java, spec.min_gb, spec.max_gb,
                           spec.description, launch, spec.loader)
         if target.exists(): raise FileExistsError("The destination folder was created during installation.")

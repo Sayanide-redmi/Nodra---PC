@@ -13,9 +13,10 @@ from PySide6.QtWidgets import (QApplication, QMainWindow, QWidget, QFrame, QVBox
     QLabel, QPushButton, QListWidget, QListWidgetItem, QTabWidget, QTextEdit, QLineEdit, QComboBox,
     QFileDialog, QMessageBox, QDialog, QFormLayout, QSpinBox, QDialogButtonBox, QScrollArea,
     QCheckBox, QStackedWidget, QButtonGroup, QStyle, QStyleOptionButton)
-from .profiles import Profile, Store, is_paper
+from .profiles import Profile, Store, is_paper, is_plugin_server
 from .processes import ServerProcess
 from .connections import local_addresses, server_port, join_address
+from .networking import launch_agent, tunnel_autostart
 from .storage import list_mods, request_mod, apply_changes, apply_appearance
 from .theme import STYLE, Pulse, apply_theme, current_accent, current_secondary_accent, theme_color
 from .typography import load_fonts
@@ -76,7 +77,9 @@ class ProfileDialog(QDialog):
             self.jar.setEnabled(False)
         self.java = QLineEdit(profile.java)
         self.loader = QComboBox()
-        self.loader.addItems(["Auto", "Vanilla", "Fabric", "Paper", "Quilt", "Forge", "NeoForge"])
+        loaders = ["Auto", "Vanilla", "Fabric", "Paper", "Quilt", "Forge", "NeoForge"]
+        if profile.loader == "Velocity": loaders.append("Velocity")
+        self.loader.addItems(loaders)
         self.loader.setCurrentText(profile.loader or ("Paper" if is_paper(profile) else "Auto"))
         self.minimum = ThemedSpinBox()
         self.maximum = ThemedSpinBox()
@@ -603,10 +606,11 @@ class Window(QMainWindow):
         self.selected = self.profiles[row].id if 0 <= row < len(self.profiles) else None
         self.update_header()
         self.dashboard.settings.load_profile(self.current())
-        self.tabs.setTabText(self.tabs.index_of("Mods"), "Plugins" if is_paper(self.current()) else "Mods")
-        if is_paper(self.current()):
+        plugin_server = is_plugin_server(self.current())
+        self.tabs.setTabText(self.tabs.index_of("Mods"), "Plugins" if plugin_server else "Mods")
+        if plugin_server:
             self.browser.set_kind("plugin")
-            self.browser.loader.setCurrentText("Paper")
+            self.browser.loader.setCurrentText("Velocity" if self.current().loader == "Velocity" else "Paper")
         elif self.browser.kind.currentData() == "plugin":
             self.browser.set_kind("mod")
             self.browser.loader.setCurrentText("Any")
@@ -632,7 +636,7 @@ class Window(QMainWindow):
         self.address.clear()
         if p:
             port = server_port(p.folder)
-            hosts = self.addresses + ["localhost"]
+            hosts = ["localhost"] if p.loader == "Velocity" else self.addresses + ["localhost"]
             addresses = ([p.join_address] if p.join_address else []) + [join_address(host, port) for host in hosts]
             self.address.addItems(list(dict.fromkeys(addresses)))
         self.address.blockSignals(False)
@@ -793,6 +797,12 @@ class Window(QMainWindow):
                 QMessageBox.warning(self, "Start Failed", str(exc))
             return
         self.active[p.id] = proc
+        if tunnel_autostart(p):
+            try:
+                if launch_agent():
+                    self.append_log(p.id, "--- Playit tunnel agent started automatically. ---\n")
+            except (OSError, RuntimeError, ValueError) as exc:
+                self.append_log(p.id, f"--- Playit auto-start failed: {exc}. Download or start the agent from Dashboard > Proxy & Tunnel. ---\n")
         self.timer.start(120)
         self.append_log(p.id, "--- Starting server ---\n")
         notify(self, "Server starting", p.name, "info")
@@ -832,7 +842,7 @@ class Window(QMainWindow):
         if not hasattr(self, "mods_layout"): return
         self.clear_mod_selection()
         p = self.current()
-        kind = "plugin" if is_paper(p) else "mod"
+        kind = "plugin" if is_plugin_server(p) else "mod"
         self.content_title.setText("Installed plugins" if kind == "plugin" else "Installed mods")
         while self.mods_layout.count():
             item = self.mods_layout.takeAt(0)
@@ -903,7 +913,7 @@ class Window(QMainWindow):
     def mod_batch(self, enabled):
         p = self.current()
         if not p or p.id in self.maintenance: return
-        kind = "plugin" if is_paper(p) else "mod"
+        kind = "plugin" if is_plugin_server(p) else "mod"
         errors = []
         count = len(self.checked_mods)
         for name in tuple(self.checked_mods):

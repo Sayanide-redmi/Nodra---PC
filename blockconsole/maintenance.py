@@ -82,7 +82,7 @@ class ResetDialog(QDialog):
         warning.setWordWrap(True)
         layout.addWidget(warning)
         self.loader = QComboBox()
-        self.loader.addItems(["Vanilla", "Fabric", "Paper", "Quilt", "Forge", "NeoForge"])
+        self.loader.addItems(["Vanilla", "Fabric", "Paper", "Quilt", "Forge", "NeoForge", "Velocity"])
         self.loader.setCurrentText(profile.loader or "Vanilla")
         self.game = QComboBox()
         self.game.setEditable(True)

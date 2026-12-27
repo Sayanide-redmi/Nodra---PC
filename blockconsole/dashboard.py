@@ -180,6 +180,9 @@ class Dashboard(QWidget):
             lambda: bool(window.current()) and window.current().id not in window.maintenance)
         appearance_layout.addWidget(self.appearance)
         self.layout.addWidget(appearance_card)
+        from .network_panel import NetworkPanel
+        self.network = NetworkPanel(window)
+        self.layout.addWidget(self.network)
         checks = QFrame()
         checks.setObjectName("dashboardCard")
         check_layout = QVBoxLayout(checks)
@@ -213,6 +216,8 @@ class Dashboard(QWidget):
 
     def rebuild(self):
         p = self.window.current()
+        self.network.load_profile(p)
+        self.settings.setVisible(not p or p.loader != "Velocity")
         signature = (p.id, p.name, p.loader, self.window.status(p.id)) if p else None
         if signature != self.signature:
             if p:

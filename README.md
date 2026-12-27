@@ -27,6 +27,9 @@
     <td><h3>🧩 Mods and plugins</h3><p>Discover compatible projects, install versions, and queue enable or disable changes until shutdown.</p></td>
     <td><h3>⚙️ Settings and data</h3><p>Edit server properties, MOTD and icon presets, choose a theme, and inspect SQLite or MySQL/MariaDB databases.</p></td>
   </tr>
+  <tr>
+    <td colspan="2"><h3>🌐 Velocity and tunnels</h3><p>Create a Velocity proxy, securely route Paper backends through modern forwarding, and manage a Playit relay agent from the dashboard.</p></td>
+  </tr>
 </table>
 
 ## Getting started
@@ -36,7 +39,13 @@
 3. Choose **Create server** or **Import folder** and select your server on the **Servers** page.
 4. Configure it, press **Start** on the dashboard, and join using the address shown there.
 
-> **Hosting note:** Nodra runs the server on your PC. Players outside your home network still need a reachable network route, such as router port forwarding. Nodra does not provide a relay or conceal your public IP.
+### Velocity and private public access
+
+Nodra can create a **Velocity** proxy profile and route a stopped **Paper** backend through Velocity modern forwarding. It backs up the affected config files, puts the Paper backend on `127.0.0.1`, and keeps the proxy listener on loopback.
+
+For players outside your home network, the Dashboard includes an optional **Playit** tunnel agent. Download and launch the signed agent, finish its account claim, then create a Minecraft Java TCP tunnel in Playit with the local endpoint shown by Nodra and **Proxy Protocol: None**. Paste the assigned public hostname into Nodra and enable **Start Playit automatically when this server starts**. Players can then join through the relay address without needing your router to forward the Minecraft port.
+
+Playit is a third-party relay, not a service hosted by Nodra. You create and manage the tunnel in your Playit account; Nodra downloads the official Windows agent, checks its published SHA-256 digest, and manages starting it. The relay hostname hides your home address from players using that route, while Playit itself still sees the connection source. Velocity's automatic backend setup currently targets Paper; Fabric and Forge backends need their compatible forwarding mods configured separately.
 
 ## Build from source
 

@@ -28,7 +28,10 @@ class Profile:
         if not path.is_dir() or not jars:
             raise ValueError("Choose a folder containing a server JAR.")
         jar = "server.jar" if "server.jar" in jars else jars[0]
-        loader = "Paper" if jar.lower().startswith("paper") or ((path / "plugins").is_dir() and not (path / "mods").is_dir()) else ""
+        lower_jar = jar.lower()
+        loader = ("Velocity" if "velocity" in lower_jar or (path / "velocity.toml").is_file()
+                  else "Paper" if lower_jar.startswith("paper") or ((path / "plugins").is_dir() and not (path / "mods").is_dir())
+                  else "")
         return cls(str(uuid4()), path.name, str(path), jar, loader=loader)
 
     def validate(self) -> None:
@@ -62,6 +65,10 @@ def is_paper(profile):
     if profile.loader: return profile.loader == "Paper"
     root = Path(profile.folder)
     return profile.jar.lower().startswith("paper") or ((root / "plugins").is_dir() and not (root / "mods").is_dir())
+
+
+def is_plugin_server(profile):
+    return bool(profile and (is_paper(profile) or profile.loader == "Velocity"))
 
 
 def default_path() -> Path:

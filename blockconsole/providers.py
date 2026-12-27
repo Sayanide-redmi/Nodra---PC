@@ -10,7 +10,7 @@ USER_AGENT = "BlockConsole/3.0 (local Minecraft manager)"
 MR = "https://api.modrinth.com/v2"
 CF = "https://api.curseforge.com/v1"
 LOADERS = {"Fabric": 4, "Forge": 1, "Quilt": 5, "NeoForge": 6}
-PLATFORMS = {"fabric", "forge", "quilt", "neoforge", "paper", "spigot", "bukkit", "purpur", "folia"}
+PLATFORMS = {"fabric", "forge", "quilt", "neoforge", "paper", "spigot", "bukkit", "purpur", "folia", "velocity"}
 
 
 def request(url, key=None, binary=False):
@@ -157,6 +157,8 @@ class Modrinth:
             facets.append([f"versions:{game}"])
         if kind == "plugin" and loader == "Paper":
             facets.append(["categories:paper", "categories:spigot", "categories:bukkit"])
+        elif kind == "plugin" and loader == "Velocity":
+            facets.append(["categories:velocity"])
         elif loader and kind == "mod":
             facets.append([f"categories:{loader.lower()}"])
         if environment in ("Client", "Server"):
@@ -186,6 +188,8 @@ class Modrinth:
         if game: params["game_versions"] = json.dumps([game])
         if kind == "plugin" and loader == "Paper":
             params["loaders"] = json.dumps(["paper", "spigot", "bukkit"])
+        elif kind == "plugin" and loader == "Velocity":
+            params["loaders"] = json.dumps(["velocity"])
         elif loader and kind == "mod": params["loaders"] = json.dumps([loader.lower()])
         versions = request(query(MR + "/project/" + project.id + "/version", params))
         return [file for v in versions if (file := self.parse_file(v))]
@@ -239,6 +243,8 @@ class CurseForge:
         return self.classes[names[kind]]
 
     def search_page(self, text, kind, game, loader, sort="Relevance", environment="Any", page=0):
+        if kind == "plugin" and loader == "Velocity":
+            raise ValueError("CurseForge does not provide a reliable Velocity plugin compatibility filter. Switch Source to Modrinth.")
         params = {"gameId": 432, "classId": self._class_id(kind), "searchFilter": text,
                   "gameVersion": game, "pageSize": 40, "index": max(0, page) * 40}
         if sort != "Relevance":
