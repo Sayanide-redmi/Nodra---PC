@@ -6,6 +6,8 @@
   <p>
     <a href="releases/Nodra.exe"><strong>⬇ Download Nodra for Windows</strong></a>
     &nbsp; · &nbsp;
+    <a href="https://sayanide-redmi.github.io/Nodra---PC/">Nodra website</a>
+    &nbsp; · &nbsp;
     <a href="#getting-started">Getting started</a>
     &nbsp; · &nbsp;
     <a href="#build-from-source">Build from source</a>
